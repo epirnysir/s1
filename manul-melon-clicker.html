@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Манул-дыня: афк-кликер</title>
+<style>
+:root{--bg:#d9ecc8;--ink:#1f3a2a;--rind:#4f8a45;--dark:#2f5d3a;--card:#f6fbe9;--sky:#bfe3ee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;line-height:1.45}
+h1{font-size:clamp(1.8rem,5vw,3rem);margin:0;letter-spacing:-.02em}
+h2{margin:0 0 10px;font-size:1.2rem}
+header{padding:28px 20px 10px;text-align:center}
+.wrap{max-width:1040px;margin:0 auto;padding:10px 20px 50px}
+.game{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-bottom:34px}
+.card{background:var(--card);border:3px solid var(--dark);border-radius:22px;padding:16px}
+button{font:inherit;color:inherit}
+.big{font-size:2.4rem;font-weight:bold;text-align:center;line-height:1.1}
+.stats{text-align:center;font-size:.95rem;margin-bottom:6px}
+.click-btn{background:none;border:0;cursor:pointer;display:block;margin:6px auto;width:210px;transition:transform .08s;border-radius:50%}
+.click-btn:active{transform:scale(.92)}
+.click-btn:focus-visible,.btn:focus-visible,.up:focus-visible{outline:3px solid #e8a21c;outline-offset:3px}
+.click-btn svg{width:100%;display:block;animation:sway 2.4s ease-in-out infinite;transform-origin:50% 90%}
+.btn{background:var(--rind);color:#fff;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;font-weight:bold}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.alt{background:#fff;color:var(--dark);border:2px solid var(--dark);padding:6px 12px;font-size:.9rem}
+.reels{display:flex;gap:8px;justify-content:center;margin:10px 0}
+.reel{width:76px;height:84px;background:#fff;border:3px solid var(--ink);border-radius:14px;font-size:2.4rem;display:grid;place-items:center}
+.reel.win{background:#ffe9a8}
+.modbar{height:14px;border-radius:9px;background:#cfe0bd;overflow:hidden;margin:8px 0}
+.modbar i{display:block;height:100%;width:0;background:#ffa33a}
+#msg,#mod{text-align:center;min-height:1.4em;margin:4px 0}
+.legend{font-size:.85rem;opacity:.85;text-align:center}
+.up{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:#fff;border:2px solid var(--dark);border-radius:12px;padding:8px 12px;margin-bottom:8px;cursor:pointer}
+.up:disabled{opacity:.5;cursor:not-allowed}
+.up small{display:block;opacity:.8}
+.up b.c{white-space:nowrap}
+.pop{position:fixed;pointer-events:none;font-weight:bold;color:var(--dark);font-size:1.2rem;animation:pop .8s forwards;z-index:50}
+@keyframes pop{to{transform:translateY(-60px);opacity:0}}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.stage{position:relative;height:220px;background:var(--sky);overflow:hidden;border-radius:14px}
+.stage svg.cat{position:absolute;width:128px;height:128px;left:calc(50% - 64px);bottom:22px}
+.ground{position:absolute;left:0;right:0;bottom:0;height:26px;background:#8cc063}
+.gal p{margin:8px 0}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes sway{0%,100%{transform:rotate(-12deg) scaleY(1)}25%{transform:rotate(0) scaleY(.92)}50%{transform:rotate(12deg) scaleY(1)}75%{transform:rotate(0) scaleY(.92)}}
+.roll .cat{animation:roll 3s linear infinite}
+@keyframes roll{0%{transform:translateX(-150px) rotate(-360deg)}100%{transform:translateX(150px) rotate(360deg)}}
+.dance .cat{animation:sway 1.2s ease-in-out infinite;transform-origin:50% 90%}
+.jump .cat{animation:jump .9s infinite;transform-origin:50% 100%}
+@keyframes jump{0%,100%{transform:translateY(0) scale(1.1,.88)}50%{transform:translateY(-95px)}}
+.peek .cat{animation:peek 3s ease-in-out infinite;bottom:-20px}
+@keyframes peek{0%,15%{transform:translateY(130px)}35%,65%{transform:translateY(0)}85%,100%{transform:translateY(130px)}}
+.hill{position:absolute;left:-10%;right:-10%;bottom:-60px;height:110px;background:#6fae4f;border-radius:50% 50% 0 0;z-index:3}
+.sleep .cat{animation:breathe 3s ease-in-out infinite;transform-origin:50% 100%}
+.sleep .eye{animation:none;transform:scaleY(.1)}
+@keyframes breathe{50%{transform:scale(1.07,1.04)}}
+.spin .cat{animation:spinY 2.4s ease-in-out infinite}
+@keyframes spinY{50%{transform:rotateY(180deg)}}
+@media (prefers-reduced-motion:reduce){*{animation-play-state:paused!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="manul" viewBox="0 0 200 200">
+    <ellipse cx="100" cy="150" rx="74" ry="50" fill="#f2c230"/>
+    <path d="M100 100 C70 120 70 180 100 200 M100 100 C130 120 130 180 100 200 M100 100 C45 125 50 175 78 196 M100 100 C155 125 150 175 122 196" stroke="#c48f10" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M44 140 H156 M50 165 H150" stroke="#ffe48a" stroke-width="2.5" stroke-dasharray="4 5" opacity=".7"/>
+    <circle cx="62" cy="52" r="12" fill="#a7a49c"/><circle cx="62" cy="53" r="6" fill="#5f5d58"/>
+    <circle cx="138" cy="52" r="12" fill="#a7a49c"/><circle cx="138" cy="53" r="6" fill="#5f5d58"/>
+    <ellipse cx="100" cy="78" rx="54" ry="40" fill="#a7a49c"/>
+    <ellipse cx="52" cy="86" rx="14" ry="16" fill="#c8c5bd"/><ellipse cx="148" cy="86" rx="14" ry="16" fill="#c8c5bd"/>
+    <path d="M86 44 V56 M100 41 V55 M114 44 V56" stroke="#5f5d58" stroke-width="3" stroke-linecap="round"/>
+    <g class="eye"><circle cx="78" cy="70" r="9" fill="#fff6d0"/><circle cx="78" cy="70" r="5" fill="#222"/><circle cx="76" cy="68" r="1.6" fill="#fff"/></g>
+    <g class="eye"><circle cx="122" cy="70" r="9" fill="#fff6d0"/><circle cx="122" cy="70" r="5" fill="#222"/><circle cx="120" cy="68" r="1.6" fill="#fff"/></g>
+    <path d="M94 82 H106 L100 89 Z" fill="#e39a9a"/>
+    <path d="M100 89 V92 M92 95 Q100 98 100 92 Q100 98 108 95" stroke="#333" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="100" cy="108" rx="62" ry="14" fill="#ffc77d" stroke="#e0a81c" stroke-width="5"/>
+    <g fill="#fff2c9"><ellipse cx="62" cy="109" rx="4" ry="2" transform="rotate(-15 62 109)"/><ellipse cx="82" cy="115" rx="4" ry="2"/><ellipse cx="118" cy="115" rx="4" ry="2"/><ellipse cx="138" cy="109" rx="4" ry="2" transform="rotate(15 138 109)"/></g>
+    <path d="M160 128 q22 -22 30 -4 q-14 14 -30 4z" fill="#3f7a3c"/>
+    <path d="M160 128 q16 -6 26 -10" stroke="#2f5d3a" stroke-width="2" fill="none"/>
+  </symbol>
+</svg>
+
+<header>
+  <h1>Манул-дыня: афк-кликер</h1>
+  <p>Кликайте по манулу, нанимайте помощников и крутите слот. Манулы собирают дыни, даже когда вы не смотрите.</p>
+</header>
+
+<div class="wrap">
+<div class="game">
+
+  <section class="card">
+    <div class="big"><span id="m">0</span> 🍈</div>
+    <div class="stats">за клик: <b id="cl">1</b> · в секунду: <b id="ps">0</b></div>
+    <button class="click-btn" id="click" aria-label="Собрать дыни"><svg viewBox="0 0 200 200"><use href="#manul"/></svg></button>
+    <div id="mod"></div>
+    <div class="modbar"><i id="modfill"></i></div>
+    <div class="legend" id="note"></div>
+  </section>
+
+  <section class="card">
+    <h2>Слот-машина модификаторов</h2>
+    <div class="reels"><div class="reel">🍈</div><div class="reel">🐱</div><div class="reel">⭐</div></div>
+    <div style="text-align:center"><button class="btn" id="spin"></button></div>
+    <div id="msg">Две одинаковые: ×2 на 20 с. Три одинаковые: множитель символа на 45 с.</div>
+    <div class="legend">🍃 ×2 · 🌰 ×3 · 🐱 ×4 · 🍈 ×5 · ⭐ ×10. Модификатор умножает и клики, и доход в секунду.</div>
+  </section>
+
+  <section class="card">
+    <h2>Улучшения</h2>
+    <div id="ups"></div>
+    <button class="btn alt" id="reset">Сбросить прогресс</button>
+  </section>
+</div>
+
+<h2>Галерея: сохраните гифку</h2>
+<div class="gal" id="gal"></div>
+</div>
+
+<script>
+/* ===== Игра ===== */
+const $ = s => document.querySelector(s);
+const fmt = n => { n = Math.floor(n); if (n < 1000) return '' + n; const u = ['K','M','B','T','Qa']; let i = -1, v = n; while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; } return v.toFixed(v < 10 ? 2 : 1) + u[i]; };
+const KEY = 'manulMelonClicker1';
+const UP = [
+  {id:'paw',  n:'Крепкая лапа',    d:'+1 дыня за клик', b:15,   g:1.35},
+  {id:'col',  n:'Манул-сборщик',   d:'+1 дыня в секунду', b:40,   g:1.18},
+  {id:'bed',  n:'Дынная грядка',   d:'+8 дынь в секунду', b:400,  g:1.2},
+  {id:'farm', n:'Ферма манулов',   d:'+60 дынь в секунду', b:4000, g:1.22},
+  {id:'auto', n:'Автоспин слота',  d:'слот крутится сам, чаще с уровнем', b:600, g:2.2, max:8}
+];
+const SYM = [['🍃',2,15],['🌰',3,20],['🐱',4,25],['🍈',5,30],['⭐',10,10]];
+const fresh = () => ({m:0, up:{paw:0,col:0,bed:0,farm:0,auto:0}, mod:{x:1,t:0,max:1}, last:Date.now()});
+let S = fresh();
+try { const r = JSON.parse(localStorage.getItem(KEY)); if (r) { S = Object.assign(fresh(), r); S.up = Object.assign(fresh().up, r.up); } } catch (e) {}
+
+const cost = u => Math.ceil(u.b * Math.pow(u.g, S.up[u.id]));
+const clickPow = () => 1 + S.up.paw;
+const ps = () => S.up.col + 8 * S.up.bed + 60 * S.up.farm;
+const mult = () => S.mod.t > 0 ? S.mod.x : 1;
+const spinCost = () => Math.max(30, Math.ceil(ps() * 12));
+const autoInt = () => Math.max(5, 26 - 3 * S.up.auto);
+
+// доход, пока вкладка была закрыта (половина от обычного, не больше 8 часов)
+(function offline() {
+  const sec = Math.min((Date.now() - S.last) / 1000, 28800), g = ps() * sec * 0.5;
+  S.mod = {x:1,t:0,max:1};
+  if (g >= 1 && sec > 20) { S.m += g; $('#note').textContent = 'Пока вас не было, манулы собрали ' + fmt(g) + ' дынь.'; }
+})();
+
+const upsEl = $('#ups');
+UP.forEach(u => {
+  const b = document.createElement('button'); b.className = 'up';
+  b.innerHTML = '<span><b></b><small></small></span><b class="c"></b>';
+  b.onclick = () => { if (S.up[u.id] < (u.max || 1e9) && S.m >= cost(u)) { S.m -= cost(u); S.up[u.id]++; render(); } };
+  upsEl.appendChild(b); u.el = b;
+});
+
+function render() {
+  $('#m').textContent = fmt(S.m);
+  $('#cl').textContent = fmt(clickPow() * mult());
+  $('#ps').textContent = fmt(ps() * mult());
+  UP.forEach(u => {
+    const maxed = u.max && S.up[u.id] >= u.max;
+    u.el.querySelector('span b').textContent = u.n + ' (ур. ' + S.up[u.id] + ')';
+    u.el.querySelector('small').textContent = u.id === 'auto' && S.up.auto ? 'раз в ' + autoInt() + ' с' : u.d;
+    u.el.querySelector('.c').textContent = maxed ? 'макс.' : fmt(cost(u)) + ' 🍈';
+    u.el.disabled = maxed || S.m < cost(u);
+  });
+  $('#spin').textContent = 'Крутить за ' + fmt(spinCost()) + ' 🍈';
+  $('#spin').disabled = spinning || S.m < spinCost();
+  $('#mod').textContent = S.mod.t > 0 ? 'Модификатор ×' + S.mod.x + ' ещё ' + Math.ceil(S.mod.t) + ' с' : 'Модификатора нет. Крутите слот!';
+  $('#modfill').style.width = S.mod.t > 0 ? (100 * S.mod.t / S.mod.max) + '%' : '0';
+}
+
+function pop(txt, x, y) {
+  const p = document.createElement('div'); p.className = 'pop'; p.textContent = txt;
+  p.style.left = x + 'px'; p.style.top = y + 'px'; document.body.appendChild(p);
+  setTimeout(() => p.remove(), 800);
+}
+$('#click').addEventListener('click', e => {
+  const g = clickPow() * mult(); S.m += g;
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top + r.height / 2;
+  pop('+' + fmt(g), x + (Math.random() * 40 - 20), y - 20); render();
+});
+
+/* слот */
+let spinning = false, autoT = 0;
+const roll = () => { let r = Math.random() * 100; for (const s of SYM) if ((r -= s[2]) < 0) return s; return SYM[3]; };
+function spin() {
+  if (spinning || S.m < spinCost()) return false;
+  S.m -= spinCost(); spinning = true;
+  const reels = [...document.querySelectorAll('.reel')], res = [roll(), roll(), roll()];
+  reels.forEach(r => r.classList.remove('win'));
+  const iv = reels.map(el => setInterval(() => el.textContent = SYM[Math.random() * 5 | 0][0], 70));
+  reels.forEach((el, i) => setTimeout(() => { clearInterval(iv[i]); el.textContent = res[i][0]; if (i === 2) finish(res, reels); }, 700 + i * 400));
+  render(); return true;
+}
+function finish(res, reels) {
+  spinning = false;
+  const [a, b, c] = res; let x = 0, t = 0, txt = 'Не повезло. Крутите ещё.';
+  if (a === b && b === c) { x = a[1]; t = 45; txt = 'Три ' + a[0] + '! Модификатор ×' + x + ' на 45 с.'; }
+  else if (a === b || b === c || a === c) { x = 2; t = 20; txt = 'Пара! Модификатор ×2 на 20 с.'; }
+  if (x) {
+    reels.forEach(r => r.classList.add('win'));
+    if (S.mod.t > 0 && x < S.mod.x) { S.mod.t += t / 2; S.mod.max = Math.max(S.mod.max, S.mod.t); }
+    else S.mod = {x, t, max: t};
+  }
+  $('#msg').textContent = txt; render();
+}
+$('#spin').onclick = spin;
+
+$('#reset').onclick = () => { if (confirm('Удалить весь прогресс?')) { S = fresh(); try { localStorage.removeItem(KEY); } catch (e) {} render(); } };
+
+let last = Date.now();
+setInterval(() => {
+  const now = Date.now(), dt = Math.min((now - last) / 1000, 60); last = now;
+  S.m += ps() * mult() * dt;
+  if (S.mod.t > 0) { S.mod.t -= dt; if (S.mod.t <= 0) S.mod = {x:1,t:0,max:1}; }
+  if (S.up.auto > 0) { autoT += dt; if (autoT >= autoInt()) autoT = spin() ? 0 : autoInt(); }
+  render();
+}, 100);
+const save = () => { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+setInterval(save, 5000); window.addEventListener('beforeunload', save);
+render();
+
+/* ===== Галерея и сохранение .gif ===== */
+const SCENES = [
+  {k:'roll',  t:'Перекатывается', d:'Дыня катится, манул едет внутри.', cs:10},
+  {k:'dance', t:'Танцует',        d:'Покачивается под тихую музыку.',   cs:4},
+  {k:'jump',  t:'Подпрыгивает',   d:'Присел, оттолкнулся, приземлился.', cs:3},
+  {k:'peek',  t:'Выглядывает',    d:'Проверяет, нет ли поблизости собак.', cs:10},
+  {k:'sleep', t:'Спит',           d:'Дышит медленно и ровно.',           cs:10},
+  {k:'spin',  t:'Крутится',       d:'Оборот вокруг своей оси и обратно.', cs:8}
+];
+const gal = $('#gal');
+SCENES.forEach(s => {
+  const f = document.createElement('div'); f.className = 'card';
+  f.innerHTML = '<div class="stage ' + s.k + '"><svg class="cat" viewBox="0 0 200 200"><use href="#manul"/></svg>' +
+    (s.k === 'peek' ? '<div class="hill"></div>' : '<div class="ground"></div>') + '</div><p><b>' + s.t + '</b><br>' + s.d + '</p>' +
+    '<button class="btn">Сохранить .gif</button>';
+  f.querySelector('button').onclick = e => saveGif(s, e.currentTarget);
+  gal.appendChild(f);
+});
+
+const W = 240, H = 220, N = 30, PI = Math.PI;
+const lerp = (a, b, t) => a + (b - a) * t;
+const MOTION = {
+  roll:  p => ({x:(p*2-1)*150, r:(p*2-1)*2*PI, py:134}),
+  dance: p => ({r:-12*PI/180*Math.cos(2*PI*p), sy:1-0.04*(1-Math.cos(4*PI*p))}),
+  jump:  p => { const h = Math.sin(PI*p); return {y:-95*h, sx:h<.15?1.1:1, sy:h<.15?.9:1, py:198}; },
+  peek:  p => ({y:42 + (p<.15?130 : p<.35?lerp(130,0,(p-.15)/.2) : p<.65?0 : p<.85?lerp(0,130,(p-.65)/.2) : 130)}),
+  sleep: p => { const k = (1-Math.cos(2*PI*p))/2; return {sx:1+.07*k, sy:1+.04*k, py:198}; },
+  spin:  p => ({sx:Math.cos(PI*(1-Math.cos(2*PI*p))/2)})
+};
+const imgCache = {};
+function loadImg(closed) {
+  if (imgCache[closed]) return imgCache[closed];
+  let inner = document.getElementById('manul').innerHTML;
+  if (closed) inner = inner.split('<g class="eye">').join('<g transform="translate(0,70) scale(1,.1) translate(0,-70)">');
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="256" height="256">' + inner + '</svg>';
+  return imgCache[closed] = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+}
+function drawFrame(ctx, k, p, im) {
+  ctx.fillStyle = '#bfe3ee'; ctx.fillRect(0, 0, W, H);
+  const f = Object.assign({x:0, y:0, r:0, sx:1, sy:1, py:185}, MOTION[k](p));
+  if (k !== 'peek') { ctx.fillStyle = '#8cc063'; ctx.fillRect(0, 194, W, 26); }
+  if (k === 'jump') { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(120, 200, 40 - 20*Math.sin(PI*p), 6, 0, 0, 2*PI); ctx.fill(); }
+  ctx.save(); ctx.translate(120 + f.x, f.py + f.y); ctx.rotate(f.r); ctx.scale(f.sx, f.sy); ctx.translate(-120, -f.py);
+  ctx.drawImage(im, 56, 70, 128, 128); ctx.restore();
+  if (k === 'peek') { ctx.fillStyle = '#6fae4f'; ctx.beginPath(); ctx.ellipse(120, 225, 144, 55, 0, PI, 2*PI); ctx.fill(); ctx.fillRect(-24, 225, 288, 60); }
+  if (k === 'sleep') {
+    ctx.fillStyle = '#2f5d3a'; ctx.font = 'bold 22px Trebuchet MS, sans-serif';
+    for (let i = 0; i < 3; i++) { const q = (p + i / 3) % 1; ctx.globalAlpha = q < .3 ? q / .3 : (1 - q) / .7; ctx.fillText('Z', 150 + 34*q, 90 - 70*q); }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* GIF-кодировщик: палитра 3-3-2 бита, LZW */
+function lzw(idx) {
+  const min = 8, clear = 256, eoi = 257, out = []; let size = 9, next = 258, dict = new Map(), cur = 0, bits = 0;
+  const emit = c => { cur |= c << bits; bits += size; while (bits >= 8) { out.push(cur & 255); cur >>>= 8; bits -= 8; } };
+  emit(clear); let pre = idx[0];
+  for (let i = 1; i < idx.length; i++) {
+    const k = idx[i], key = pre * 256 + k, hit = dict.get(key);
+    if (hit !== undefined) { pre = hit; continue; }
+    emit(pre);
+    if (next < 4096) { dict.set(key, next++); if (next > (1 << size) && size < 12) size++; }
+    else { emit(clear); dict.clear(); size = 9; next = 258; }
+    pre = k;
+  }
+  emit(pre); emit(eoi); if (bits > 0) out.push(cur & 255);
+  return out;
+}
+function encodeGif(frames, delay) {
+  const b = [], w16 = v => b.push(v & 255, v >> 8 & 255);
+  'GIF89a'.split('').forEach(c => b.push(c.charCodeAt(0)));
+  w16(W); w16(H); b.push(0xF7, 0, 0);
+  for (let i = 0; i < 256; i++) b.push(Math.round((i >> 5 & 7) * 255 / 7), Math.round((i >> 2 & 7) * 255 / 7), Math.round((i & 3) * 255 / 3));
+  b.push(0x21, 0xFF, 0x0B); 'NETSCAPE2.0'.split('').forEach(c => b.push(c.charCodeAt(0))); b.push(3, 1, 0, 0, 0);
+  frames.forEach(idx => {
+    b.push(0x21, 0xF9, 4, 0x04); w16(delay); b.push(0, 0);
+    b.push(0x2C); w16(0); w16(0); w16(W); w16(H); b.push(0, 8);
+    const d = lzw(idx);
+    for (let i = 0; i < d.length; i += 255) { const c = d.slice(i, i + 255); b.push(c.length, ...c); }
+    b.push(0);
+  });
+  b.push(0x3B);
+  return new Uint8Array(b);
+}
+async function saveGif(s, btn) {
+  const label = btn.textContent; btn.disabled = true;
+  try {
+    const im = await loadImg(s.k === 'sleep');
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d', {willReadFrequently: true}); ctx.imageSmoothingQuality = 'high';
+    const frames = [];
+    for (let i = 0; i < N; i++) {
+      drawFrame(ctx, s.k, i / N, im);
+      const d = ctx.getImageData(0, 0, W, H).data, idx = new Uint8Array(W * H);
+      for (let j = 0; j < idx.length; j++) {
+        idx[j] = ((d[j*4] * 7 / 255 + .5 | 0) << 5) | ((d[j*4+1] * 7 / 255 + .5 | 0) << 2) | (d[j*4+2] * 3 / 255 + .5 | 0);
+      }
+      frames.push(idx);
+      if (i % 5 === 0) { btn.textContent = 'Рисую ' + Math.round(100 * i / N) + '%'; await new Promise(r => setTimeout(r)); }
+    }
+    const url = URL.createObjectURL(new Blob([encodeGif(frames, s.cs)], {type: 'image/gif'}));
+    const a = document.createElement('a'); a.href = url; a.download = 'manul-' + s.k + '.gif'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch (e) { alert('Не удалось создать гифку: ' + e.message); }
+  btn.textContent = label; btn.disabled = false;
+}
+</script>
+</body>
+</html>
